@@ -30,7 +30,11 @@ class CurseForge:
             with self.open(req, timeout=30) as resp:
                 return json.loads(resp.read())
         except urllib.error.HTTPError as e:
-            raise CurseForgeError(f"CurseForge {e.code}") from None
+            if e.code == 403 and not self.api_key:
+                raise CurseForgeError("CurseForge blockt die Abfrage vom Server.") from None
+            if e.code == 403:
+                raise CurseForgeError("CurseForge lehnt den API-Schlüssel ab.") from None
+            raise CurseForgeError(f"CurseForge antwortet mit Fehler {e.code}.") from None
         except (urllib.error.URLError, OSError, ValueError) as e:
             raise CurseForgeError(f"CurseForge nicht erreichbar: {e}") from None
 

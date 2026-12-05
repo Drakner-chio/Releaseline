@@ -55,8 +55,14 @@ Neue Probleme gehen optional an einen Discord-Kanal (jedes nur einmal, bis es we
    Repository access: *All repositories*. Rechte: **Contents: Read**, **Actions: Read and write**,
    Metadata: Read.
 2. **CurseForge-API-Schlüssel** (empfohlen): <https://console.curseforge.com> → API keys.
-3. Template `unraid/my-Releaseline.xml` in Unraid hinzufügen (Docker → Add Container →
-   Template-URL), Token, Schlüssel und ein Passwort eintragen.
+3. Vorlage auf den Server holen: in Unraid das Terminal öffnen und
+
+   ```
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-Releaseline.xml https://raw.githubusercontent.com/Drakner-chio/Releaseline/main/unraid/my-Releaseline.xml
+   ```
+
+   Danach unter Docker → Add Container → Template „Releaseline“ auswählen, Token, Schlüssel und
+   ein Passwort eintragen, Apply.
 4. Seite öffnen: `http://<unraid>:8790/`
 
 | Variable | Bedeutung |

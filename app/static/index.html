@@ -23,7 +23,7 @@
   button.primary { background: var(--accent); color: #062a1e; border-color: var(--accent); font-weight: 600; }
   main { padding: 20px 24px 60px; max-width: 1500px; margin: 0 auto; }
   .notice { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--warn); padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; }
-  .notice.error { border-left-color: var(--error); }
+  .notice.error { border-left-color: var(--error); } .notice.info { border-left-color: var(--info); }
   .summary { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
   .pill { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
   .pill b { margin-right: 4px; }
@@ -133,8 +133,11 @@ function render() {
   $("#btn-check").disabled = d.busy.check; $("#btn-check").textContent = d.busy.check ? "Prüft …" : "Abhängigkeiten prüfen";
 
   const n = [];
+  const cfErr = d.addons.find(a => a.cf_error);
   if (!d.setup.token) n.push(["error", "Kein GitHub-Token (GITHUB_TOKEN). Ohne Token kein Release-Knopf und wenig Abfragen pro Stunde."]);
-  if (!d.setup.cf_key) n.push(["warn", "Kein CurseForge-API-Schlüssel (CF_API_KEY). Der Stand auf CurseForge kommt dann über die Webseite und kann blockiert werden."]);
+  if (!d.setup.cf_key && !cfErr) n.push(["info", "Kein CurseForge-API-Schlüssel (CF_API_KEY). Der Stand auf CurseForge kommt über die Webseite und kann blockiert werden."]);
+  if (cfErr && d.setup.cf_key) n.push(["error", cfErr.cf_error + " Den Stand auf CurseForge gibt es gerade nicht."]);
+  else if (cfErr) n.push(["warn", cfErr.cf_error + " Trag einen CurseForge-API-Schlüssel ein (CF_API_KEY, von console.curseforge.com), dann siehst du den Stand auf CurseForge."]);
   if (d.error) n.push(["error", d.error]);
   $("#notices").innerHTML = n.map(([l, t]) => `<div class="notice ${l}">${esc(t)}</div>`).join("");
 

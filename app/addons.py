@@ -216,7 +216,7 @@ def status(gh, cf, addon):
             P.append(problem("warn", "Auf CurseForge ist noch keine Datei sichtbar."))
     except curseforge.CurseForgeError as e:
         out["cf_files"] = None
-        P.append(problem("info", str(e), "CurseForge-API-Schlüssel eintragen, dann klappt es zuverlässig."))
+        out["cf_error"] = str(e)
 
     out["level"] = max((p["level"] for p in P), key=LEVELS.get, default="ok")
     out["release_ready"] = bool(code)
