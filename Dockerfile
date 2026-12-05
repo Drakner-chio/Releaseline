@@ -1,10 +1,12 @@
 FROM python:3.12-slim
 
-# git for the mirrors, Lua and LuaJIT for the addons' tests, lupa for the Python-driven ones
+# git for the mirrors, Lua and LuaJIT for the addons' tests, lupa for the Python-driven ones.
+# zlib1g-dev and libssl3: Shortest Path Forever's map tools load libz.so and libcrypto.so.3 via LuaJIT's FFI.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git lua5.1 luajit ca-certificates tzdata \
+ && apt-get install -y --no-install-recommends git lua5.1 luajit zlib1g-dev libssl3 ca-certificates tzdata \
  && rm -rf /var/lib/apt/lists/* \
- && pip install --no-cache-dir lupa==2.*
+ && pip install --no-cache-dir lupa==2.* \
+ && luajit -e 'local ffi=require("ffi"); ffi.load("z"); ffi.load("libcrypto.so.3")' 
 
 WORKDIR /srv
 COPY app ./app
