@@ -33,18 +33,29 @@ class GitHub:
             req.add_header("Authorization", f"Bearer {self.token}")
         if data is not None:
             req.add_header("Content-Type", "application/json")
-        try:
-            with self.open(req, timeout=30) as resp:
-                left = resp.headers.get("X-RateLimit-Remaining")
-                if left is not None:
-                    self.rate_left = int(left)
-                payload = resp.read()
-        except urllib.error.HTTPError as e:
+        for attempt in range(4):
             try:
-                msg = json.loads(e.read() or b"{}").get("message", e.reason)
-            except ValueError:
-                msg = e.reason
-            raise GitHubError(e.code, msg) from None
+                with self.open(req, timeout=30) as resp:
+                    left = resp.headers.get("X-RateLimit-Remaining")
+                    if left is not None:
+                        self.rate_left = int(left)
+                    payload = resp.read()
+                break
+            except urllib.error.HTTPError as e:
+                if e.code in (500, 502, 503, 504) and attempt < 3 and method == "GET":
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                try:
+                    msg = json.loads(e.read() or b"{}").get("message", e.reason)
+                except ValueError:
+                    msg = e.reason
+                raise GitHubError(e.code, msg) from None
+            except (urllib.error.URLError, OSError) as e:
+                # connection reset, timeout, DNS hiccup: try again, then give up for this call
+                if attempt < 3 and method == "GET":
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                raise GitHubError(0, f"GitHub nicht erreichbar ({getattr(e, 'reason', e)})") from None
         if raw:
             return payload
         return json.loads(payload) if payload else None

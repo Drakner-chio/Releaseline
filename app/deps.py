@@ -64,9 +64,34 @@ def git(args, cwd=None, timeout=600):
     return r.stdout.strip()
 
 
-def sync(url, path):
-    """Clone or update a full-history, blob-less mirror with a working tree."""
+def clear_locks(path):
+    """Lock files left behind by an interrupted git (restart, lost connection). Only one check runs
+    at a time, so any lock found here is stale."""
+    gitdir = os.path.join(path, ".git")
+    for d, _, files in os.walk(gitdir):
+        for f in files:
+            if f.endswith(".lock"):
+                try:
+                    os.remove(os.path.join(d, f))
+                except OSError:
+                    pass
+
+
+def sync(url, path, _retry=True):
+    """Clone or update a full-history, blob-less mirror with a working tree.
+    A mirror that git can't use any more is thrown away and cloned again once."""
+    try:
+        return _sync(url, path)
+    except (RuntimeError, subprocess.TimeoutExpired):
+        if not _retry:
+            raise
+        shutil.rmtree(path, ignore_errors=True)
+        return sync(url, path, _retry=False)
+
+
+def _sync(url, path):
     if os.path.isdir(os.path.join(path, ".git")):
+        clear_locks(path)
         git(["fetch", "-q", "--tags", "--force", "--prune", "origin"], cwd=path)
     else:
         if os.path.exists(path):
@@ -101,6 +126,7 @@ def newest_release(path, head):
 
 
 def checkout(path, ref):
+    clear_locks(path)
     git(["checkout", "-q", "--force", "--detach", ref], cwd=path)
     return git(["rev-parse", "--short", "HEAD"], cwd=path)
 

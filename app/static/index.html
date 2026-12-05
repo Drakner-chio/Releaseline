@@ -163,7 +163,8 @@ function card(a, dc) {
   const running = run && run.status !== "completed";
   let level = a.level || "ok";
   if (dc && order(dc.level) > order(level)) level = dc.level;
-  const p = probs.map(p => `<li><span class="dot lvl-${p.level}"></span><span>${esc(p.text)}${p.hint ? `<span class="hint">${p.hint.startsWith("http") ? `<a href="${esc(p.hint)}" target="_blank">ansehen</a>` : esc(p.hint)}</span>` : ""}</span></li>`);
+  const stale = a.stale ? [`<li><span class="dot lvl-info"></span><span>Stand von ${ago(a.checked)}: letzte Abfrage fehlgeschlagen (${esc(a.stale)}).</span></li>`] : [];
+  const p = stale.concat(probs.map(p => `<li><span class="dot lvl-${p.level}"></span><span>${esc(p.text)}${p.hint ? `<span class="hint">${p.hint.startsWith("http") ? `<a href="${esc(p.hint)}" target="_blank">ansehen</a>` : esc(p.hint)}</span>` : ""}</span></li>`));
   if (dc && dc.level !== "ok") p.push(`<li><span class="dot lvl-${dc.level}"></span><span>Abhängigkeiten: ${esc(dc.summary)}</span></li>`);
   const commits = (a.commits_since || []).map(c => `<div class="commit">${esc(c.sha)} <b>${esc(c.msg)}</b></div>`).join("");
   const files = (a.changed_files || []).map(f => `<span class="commit">${esc(f)}</span>`).join(", ");

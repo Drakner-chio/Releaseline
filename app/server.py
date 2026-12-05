@@ -65,9 +65,14 @@ class Core:
         try:
             age = time.time() - self.state.get("discovered_at", 0)
             if rediscover or not self.addons or age > 3600:
-                self.addons = addons.discover(self.gh, self.owner, self.config.get("only"), self.config.get("skip", []))
-                self.state["discovered_at"] = time.time()
-            self.statuses = [addons.safe_status(self.gh, self.cf, a) for a in self.addons]
+                try:
+                    self.addons = addons.discover(self.gh, self.owner, self.config.get("only"), self.config.get("skip", []))
+                    self.state["discovered_at"] = time.time()
+                except (GitHubError, OSError):
+                    if not self.addons:
+                        raise  # nothing known yet: show the error; otherwise keep the list we have
+            before = {s["name"]: s for s in self.statuses}
+            self.statuses = [addons.safe_status(self.gh, self.cf, a, before.get(a["name"])) for a in self.addons]
             self.state["refreshed_at"] = time.time()
             self.last_error = None
             self._notify()

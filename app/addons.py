@@ -223,9 +223,15 @@ def status(gh, cf, addon):
     return out
 
 
-def safe_status(gh, cf, addon):
+def safe_status(gh, cf, addon, previous=None):
+    """Status of one addon; on a network problem the last good status stays, marked as old."""
     try:
         return status(gh, cf, addon)
-    except GitHubError as e:
+    except (GitHubError, OSError) as e:
+        if previous and previous.get("releases") is not None:
+            old = dict(previous)
+            old["stale"] = str(e)
+            return old
         return {"name": addon["name"], "repo": addon["repo"], "level": "error",
+                "url": f"https://github.com/{addon['repo']}", "cf_url": f"https://www.curseforge.com/projects/{addon['cf_id']}",
                 "problems": [problem("error", str(e))], "checked": now().isoformat()}
