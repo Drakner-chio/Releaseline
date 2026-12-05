@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Releaseline</Name>
+  <Repository>ghcr.io/drakner-chio/releaseline:latest</Repository>
+  <Registry>https://github.com/Drakner-chio/Releaseline/pkgs/container/releaseline</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/Drakner-chio/Releaseline</Support>
+  <Project>https://github.com/Drakner-chio/Releaseline</Project>
+  <Overview>Releaseline: one page for all your WoW addons. Shows where each one stands on GitHub and CurseForge, what is not released yet, suggests the next version number and starts the addon's release workflow at the press of a button. Once a day it checks the addons the others depend on and runs their tests.</Overview>
+  <Category>Tools: Productivity:</Category>
+  <WebUI>http://[IP]:[PORT:8790]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/Drakner-chio/Releaseline/main/unraid/my-Releaseline.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/Drakner-chio/Releaseline/main/media/icon-400.png</Icon>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Config Name="Web page" Target="8790" Default="8790" Mode="tcp" Description="Port of the web page." Type="Port" Display="always" Required="true" Mask="false">8790</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/releaseline" Mode="rw" Description="State, config.json and the copies of the addons and their dependencies (a few hundred MB)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/releaseline</Config>
+  <Config Name="GitHub owner" Target="GITHUB_OWNER" Default="Drakner-chio" Mode="" Description="Every repository of this owner with a .toc carrying X-Curse-Project-ID shows up." Type="Variable" Display="always" Required="true" Mask="false">Drakner-chio</Config>
+  <Config Name="GitHub token" Target="GITHUB_TOKEN" Default="" Mode="" Description="Fine-grained token, all repositories: Contents read, Actions read and write, Metadata read." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="CurseForge API key" Target="CF_API_KEY" Default="" Mode="" Description="console.curseforge.com, API keys. Without it the CurseForge website is asked, which can be blocked." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Password" Target="PASSWORD" Default="" Mode="" Description="Password for the page (any user name). Empty = no password; only leave it empty inside your own network." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Discord webhook" Target="DISCORD_WEBHOOK" Default="" Mode="" Description="Optional: new problems go to this Discord channel (Channel settings, Integrations, Webhooks)." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Address of the page" Target="PUBLIC_URL" Default="" Mode="" Description="Optional: link in the Discord messages, e.g. http://192.168.1.10:8790" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Dependency check hour" Target="CHECK_HOUR" Default="6" Mode="" Description="Hour of the day for the daily dependency check (0-23), -1 = only by button." Type="Variable" Display="advanced" Required="false" Mask="false">6</Config>
+  <Config Name="Refresh every (minutes)" Target="REFRESH_MINUTES" Default="15" Mode="" Description="How often GitHub and CurseForge are asked." Type="Variable" Display="advanced" Required="false" Mask="false">15</Config>
+  <Config Name="Time zone" Target="TZ" Default="Europe/Berlin" Mode="" Description="" Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Berlin</Config>
+</Container>
