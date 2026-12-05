@@ -1,8 +1,8 @@
 """Files of a CurseForge project.
 
-With a CurseForge API key (console.curseforge.com) the official API is used. Without one,
-the public JSON the CurseForge website itself loads; that one can be blocked from servers,
-so the key is the reliable way."""
+Without a key: CFWidget (api.cfwidget.com), a free public mirror of CurseForge project data,
+then the JSON the CurseForge website loads (often blocked from servers). With a CurseForge Core
+API key (on application at CurseForge) the official API."""
 import json
 import urllib.error
 import urllib.request
@@ -11,6 +11,7 @@ from . import versions
 
 CORE = "https://api.curseforge.com/v1"
 SITE = "https://www.curseforge.com/api/v1"
+WIDGET = "https://api.cfwidget.com"
 RELEASE_TYPE = {1: "release", 2: "beta", 3: "alpha"}
 
 
@@ -47,8 +48,19 @@ class CurseForge:
             return [{"name": f.get("displayName") or f.get("fileName"), "date": f.get("fileDate", ""),
                      "type": RELEASE_TYPE.get(f.get("releaseType"), "?"), "downloads": f.get("downloadCount")}
                     for f in items[:n]]
-        data = self._get(f"{SITE}/mods/{project_id}/files?pageIndex=0&pageSize={n}"
-                         "&sort=dateCreated&sortDescending=true&removeAlphas=false", {})
+        try:
+            data = self._get(f"{WIDGET}/{project_id}", {})
+            if "files" not in data:
+                raise CurseForgeError(data.get("error") or "CFWidget kennt das Projekt noch nicht (kommt nach ein paar Minuten).")
+            items = sorted(data["files"], key=lambda f: f.get("uploaded_at", ""), reverse=True)
+            return [{"name": f.get("display") or f.get("name"), "date": f.get("uploaded_at", ""),
+                     "type": f.get("type", "?"), "downloads": f.get("downloads")} for f in items[:n]]
+        except CurseForgeError as widget_error:
+            try:
+                data = self._get(f"{SITE}/mods/{project_id}/files?pageIndex=0&pageSize={n}"
+                                 "&sort=dateCreated&sortDescending=true&removeAlphas=false", {})
+            except CurseForgeError:
+                raise widget_error from None
         return [{"name": f.get("displayName") or f.get("fileName"), "date": f.get("dateCreated", ""),
                  "type": RELEASE_TYPE.get(f.get("releaseType"), "?"), "downloads": f.get("totalDownloads")}
                 for f in data.get("data", [])]

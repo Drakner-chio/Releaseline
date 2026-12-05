@@ -54,7 +54,8 @@ Neue Probleme gehen optional an einen Discord-Kanal (jedes nur einmal, bis es we
 1. **GitHub-Token** anlegen: GitHub → Settings → Developer settings → Fine-grained tokens.
    Repository access: *All repositories*. Rechte: **Contents: Read**, **Actions: Read and write**,
    Metadata: Read.
-2. **CurseForge-API-Schlüssel** (empfohlen): <https://console.curseforge.com> → API keys.
+2. **CurseForge**: nichts nötig. Der Stand kommt über den freien Dienst CFWidget
+   (api.cfwidget.com). Ein CurseForge-Core-API-Schlüssel geht auch, gibt es aber nur auf Antrag.
 3. Vorlage auf den Server holen: in Unraid das Terminal öffnen und
 
    ```
@@ -69,7 +70,7 @@ Neue Probleme gehen optional an einen Discord-Kanal (jedes nur einmal, bis es we
 |---|---|
 | `GITHUB_OWNER` | Konto mit den Addons (Standard `Drakner-chio`) |
 | `GITHUB_TOKEN` | siehe oben |
-| `CF_API_KEY` | CurseForge-API-Schlüssel |
+| `CF_API_KEY` | optional, CurseForge-Core-API-Schlüssel (nicht der Upload-Token der Workflows) |
 | `PASSWORD` | Passwort für die Seite (Benutzername egal) |
 | `DISCORD_WEBHOOK` | optional, für Meldungen |
 | `PUBLIC_URL` | optional, Link in den Discord-Meldungen |

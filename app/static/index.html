@@ -135,9 +135,8 @@ function render() {
   const n = [];
   const cfErr = d.addons.find(a => a.cf_error);
   if (!d.setup.token) n.push(["error", "Kein GitHub-Token (GITHUB_TOKEN). Ohne Token kein Release-Knopf und wenig Abfragen pro Stunde."]);
-  if (!d.setup.cf_key && !cfErr) n.push(["info", "Kein CurseForge-API-Schlüssel (CF_API_KEY). Der Stand auf CurseForge kommt über die Webseite und kann blockiert werden."]);
   if (cfErr && d.setup.cf_key) n.push(["error", cfErr.cf_error + " Den Stand auf CurseForge gibt es gerade nicht."]);
-  else if (cfErr) n.push(["warn", cfErr.cf_error + " Trag einen CurseForge-API-Schlüssel ein (CF_API_KEY, von console.curseforge.com), dann siehst du den Stand auf CurseForge."]);
+  else if (cfErr) n.push(["warn", "CurseForge-Stand nicht abrufbar: " + cfErr.cf_error]);
   if (d.error) n.push(["error", d.error]);
   $("#notices").innerHTML = n.map(([l, t]) => `<div class="notice ${l}">${esc(t)}</div>`).join("");
 
