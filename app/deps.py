@@ -255,10 +255,14 @@ def run(addons, data_dir, state, config, token=""):
             ref = newest_release(path, head)
             sha = checkout(path, ref)
             last = seen.get(name, {})
-            info.update(ref=ref, sha=sha, previous=last.get("ref"),
+            prev = last.get("ref")
+            if prev and prev.startswith("origin/"):  # no version numbers: name the old state by its date
+                prev = f"Stand vom {last['date']}" if last.get("date") else "letztem Check"
+            info.update(ref=ref, sha=sha, previous=prev,
                         changed=bool(last) and last.get("sha") != sha,
                         commits=commits_between(path, last.get("sha"), sha))
-            seen[name] = {"ref": ref, "sha": sha}
+            seen[name] = {"ref": ref, "sha": sha,
+                          "date": git(["log", "-1", "--format=%cd", "--date=format:%d.%m.", "HEAD"], cwd=path)}
             dep_paths[name], dep_refs[name] = path, ref
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
             info["error"] = f"Quelle nicht erreichbar: {e}"
