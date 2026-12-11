@@ -98,7 +98,7 @@ class Status(unittest.TestCase):
         st = addons.status(gh, FakeCF(["v1.11.0-forever"]), ADDON)
         t = " | ".join(texts(st))
         self.assertIn("kleinere Nummer", t)
-        self.assertIn("nicht auf CurseForge sichtbar", t)
+        self.assertIn("auf CurseForge ist, ist unklar", t)
         self.assertIn("kein neuer Changelog-Eintrag", t)
         self.assertEqual(st["next_version"], "1.11.1")
         self.assertEqual(st["level"], "error")
@@ -146,6 +146,35 @@ class Status(unittest.TestCase):
                     runs=[{"status": "completed", "conclusion": "failure", "created_at": iso(), "html_url": "u"}])
         st = addons.status(gh, FakeCF(["v1.0.0-forever"]), ADDON)
         self.assertEqual(st["level"], "error")
+
+
+class UploadFromRunLog(unittest.TestCase):
+    """The CurseForge file list can lag (CFWidget caches); the release run's log decides."""
+    LOG_OK = ("2026-12-11T13:04:40Z Uploading GearShare-v0.5.0-forever.zip (1.60.1 release) to https://wow.curseforge.com/projects/1\n"
+              "2026-12-11T13:04:41Z Success!\n2026-12-11T13:04:42Z Uploading GearShare-v0.5.0-forever.zip... Success!\n")
+    LOG_BAD = ("2026-12-11T13:04:40Z Uploading GearShare-v0.5.0-forever.zip (1.60.1 release) to https://wow.curseforge.com/projects/1\n"
+               "2026-12-11T13:04:41Z Error! (400) {\"errorMessage\": \"invalid slug\"}\n"
+               "2026-12-11T13:04:42Z Uploading GearShare-v0.5.0-forever.zip... Success!\n")
+
+    def gh(self, log, rid):
+        gh = FakeGH(["v0.4.1", "v0.5.0"], [("v0.5.0", iso(0, 120)), ("v0.4.1", iso(3))], "## v0.5.0\n- x\n",
+                    runs=[{"id": rid, "status": "completed", "conclusion": "success", "created_at": iso(0, 121), "html_url": "u"}])
+        gh.run_log = lambda repo, run_id: log
+        return gh
+
+    def test_uploaded_but_list_stale(self):
+        st = addons.status(self.gh(self.LOG_OK, 901), FakeCF(["v0.4.1-forever"]), ADDON)
+        self.assertEqual(st["level"], "ok")
+        self.assertEqual(st["cf_uploaded"], "v0.5.0")
+
+    def test_upload_failed(self):
+        st = addons.status(self.gh(self.LOG_BAD, 902), FakeCF(["v0.4.1-forever"]), ADDON)
+        self.assertEqual(st["level"], "error")
+        self.assertTrue(any("fehlgeschlagen" in t for t in texts(st)))
+
+    def test_no_run_found(self):
+        st = addons.status(self.gh("", 903), FakeCF(["v0.4.1-forever"]), ADDON)
+        self.assertEqual(st["level"], "warn")
 
 
 class Release(unittest.TestCase):

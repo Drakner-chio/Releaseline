@@ -128,6 +128,23 @@ class GitHub:
         data = self.get_or_none(f"/repos/{repo}/actions/workflows/{workflow}/runs?per_page={n}")
         return (data or {}).get("workflow_runs", [])
 
+    def run_log(self, repo, run_id):
+        """Plain text log of a workflow run's first job (GitHub redirects to a short-lived blob URL,
+        which must not get our token)."""
+        jobs = (self.get_or_none(f"/repos/{repo}/actions/runs/{run_id}/jobs") or {}).get("jobs", [])
+        if not jobs:
+            return ""
+        req = urllib.request.Request(f"{self.api}/repos/{repo}/actions/jobs/{jobs[0]['id']}/logs")
+        req.add_header("Accept", "application/vnd.github+json")
+        req.add_header("User-Agent", "Releaseline")
+        if self.token:
+            req.add_unredirected_header("Authorization", f"Bearer {self.token}")
+        try:
+            with self.open(req, timeout=60) as resp:
+                return resp.read().decode("utf-8", "replace")
+        except (urllib.error.URLError, OSError):
+            return ""
+
     def dispatch(self, repo, workflow, ref, inputs):
         self.request("POST", f"/repos/{repo}/actions/workflows/{workflow}/dispatches",
                      {"ref": ref, "inputs": inputs})

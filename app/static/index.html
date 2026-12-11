@@ -172,7 +172,7 @@ function card(a, dc) {
       <a href="${esc(a.url)}" target="_blank">GitHub</a> <a href="${esc(a.cf_url)}" target="_blank">CurseForge</a></div>
     <div class="facts">
       <div><small>GitHub-Release</small><span>${rel ? esc(clean(rel.tag)) + (rel.pre ? " β" : "") : "–"}</span> <span class="dim">${rel ? day(rel.date) : ""}</span></div>
-      <div><small>CurseForge</small><span>${a.cf_files === null ? "?" : cf ? esc(clean(cf.name).replace(/-forever$/, "")) : "–"}</span> <span class="dim">${cf ? day(cf.date) : ""}</span></div>
+      <div><small>CurseForge</small>${a.cf_uploaded ? `<span>${esc(clean(a.cf_uploaded))}</span> <span class="dim" title="Laut Release-Lauf hochgeladen; die Dateiliste von CurseForge ist noch nicht nachgezogen">hochgeladen</span>` : `<span>${a.cf_files === null ? "?" : cf ? esc(clean(cf.name).replace(/-forever$/, "")) : "–"}</span> <span class="dim">${cf ? day(cf.date) : ""}</span>`}</div>
       <div><small>Changelog</small><span>${esc(clean(a.changelog_top))}</span> ${a.changelog_unreleased ? '<span class="dim">+ Unreleased</span>' : ""}</div>
     </div>
     ${p.length ? `<ul class="problems">${p.join("")}</ul>` : `<div class="allgood">✓ GitHub und CurseForge sind auf demselben Stand.</div>`}

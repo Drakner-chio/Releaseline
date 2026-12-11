@@ -106,6 +106,43 @@ def needs_release(path, ignore):
     return True
 
 
+_upload_cache = {}  # run id -> {zip name: True/False}; finished runs never change
+
+
+def uploads_of_run(gh, repo, run):
+    """{zip: ok} for the CurseForge uploads the packager logged in a release run."""
+    rid = run.get("id")
+    if rid in _upload_cache:
+        return _upload_cache[rid]
+    log = gh.run_log(repo, rid) if rid and hasattr(gh, "run_log") else ""
+    found = {}
+    lines = [re.sub(r"^\S+Z ", "", l) for l in log.splitlines()]
+    for i, line in enumerate(lines):
+        m = re.match(r"Uploading (\S+\.zip)\b.*curseforge", line, re.I)  # not the GitHub upload
+        if not m:
+            continue
+        rest = " ".join(lines[i + 1:i + 3])
+        found[m.group(1)] = rest.lstrip().startswith("Success!")
+    if run.get("status") == "completed":
+        _upload_cache[rid] = found
+    return found
+
+
+def uploaded_to_cf(gh, repo, runs, tag):
+    """True if a release run logged a successful CurseForge upload of this version, False if it
+    logged a failed one, None if no run says anything about it."""
+    verdict = None
+    for run in runs:
+        if run.get("status") != "completed":
+            continue
+        for zipname, ok in uploads_of_run(gh, repo, run).items():
+            if f"-{tag}-" in zipname or zipname.endswith(f"-{tag}.zip"):
+                if ok:
+                    return True
+                verdict = False
+    return verdict
+
+
 def problem(level, text, hint=None):
     return {"level": level, "text": text, "hint": hint}
 
@@ -145,7 +182,7 @@ def status(gh, cf, addon):
     # Release runs
     runs = gh.runs(repo, WORKFLOW, 5)
     out["runs"] = [{"status": r["status"], "conclusion": r.get("conclusion"), "date": r["created_at"],
-                    "url": r["html_url"], "title": r.get("display_title")} for r in runs]
+                    "url": r["html_url"], "title": r.get("display_title"), "id": r.get("id")} for r in runs]
     if runs:
         r = runs[0]
         if r["status"] != "completed":
@@ -204,14 +241,25 @@ def status(gh, cf, addon):
         if newest and not curseforge.has_version(files_cf, newest["tag"]):
             t = parse_time(newest["date"])
             age = (now() - t).total_seconds() / 60 if t else 9999
-            if age < CF_GRACE_MINUTES:
+            # The list of CurseForge files can lag behind (CFWidget caches); the release run's own log
+            # says whether the upload went through.
+            uploaded = uploaded_to_cf(gh, repo, runs, newest["tag"])
+            if uploaded:
+                out["cf_uploaded"] = newest["tag"]
+                if age > 24 * 60 and getattr(cf, "api_key", "") :
+                    P.append(problem("warn", f"{newest['tag']} wurde zu CurseForge hochgeladen, ist dort aber nach einem Tag noch nicht sichtbar.",
+                                     "Im CurseForge-Autorenbereich unter Files nachsehen (Prüfung?)."))
+            elif uploaded is False:
+                P.append(problem("error", f"Der Upload von {newest['tag']} zu CurseForge ist fehlgeschlagen.",
+                                 "Im Release-Lauf steht der Grund (oft .pkgmeta oder Spielversion)."))
+            elif age < CF_GRACE_MINUTES:
                 P.append(problem("info", f"{newest['tag']} ist auf GitHub, CurseForge verarbeitet es noch."))
             elif not files_cf:
-                P.append(problem("warn", f"Auf CurseForge ist noch keine Datei sichtbar, obwohl {newest['tag']} hochgeladen wurde.",
+                P.append(problem("warn", f"Auf CurseForge ist noch keine Datei sichtbar, obwohl {newest['tag']} released wurde.",
                                  "Neue Projekte warten auf die Freigabe durch CurseForge (Autorenbereich → Files)."))
             else:
-                P.append(problem("error", f"{newest['tag']} ist auf GitHub released, aber nicht auf CurseForge sichtbar.",
-                                 "In Prüfung oder abgelehnt: im CurseForge-Autorenbereich unter Files nachsehen."))
+                P.append(problem("warn", f"{newest['tag']} ist auf GitHub released, ob es auf CurseForge ist, ist unklar.",
+                                 "Kein Release-Lauf dazu gefunden; im CurseForge-Autorenbereich unter Files nachsehen."))
         elif not files_cf:
             P.append(problem("warn", "Auf CurseForge ist noch keine Datei sichtbar."))
     except curseforge.CurseForgeError as e:
